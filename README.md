@@ -229,7 +229,7 @@ Actions → Stripe API Tests → Run workflow → select suite → Run workflow
 
 **Santiago Echavarria** — Senior QA Automation Engineer  
 6+ years in Fintech and payment gateway environments  
-[LinkedIn](https://linkedin.com/in/santiago-echavarria)
+[LinkedIn](https://www.linkedin.com/in/sechavarriar/)
 
 ---
 
