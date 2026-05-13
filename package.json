@@ -1,0 +1,22 @@
+{
+  "name": "stripe-api-automation",
+  "version": "1.0.0",
+  "description": "API test automation framework for Stripe payment flows using Playwright and TypeScript",
+  "scripts": {
+    "test": "npx playwright test",
+    "test:payments": "npx playwright test tests/payments",
+    "test:customers": "npx playwright test tests/customers",
+    "test:refunds": "npx playwright test tests/refunds",
+"test:report": "npx playwright show-report",
+    "allure:generate": "allure generate allure-results --clean -o allure-report",
+    "allure:open": "allure open allure-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.44.0",
+    "allure-playwright": "^3.0.0",
+    "typescript": "^5.4.5",
+    "zod": "^3.23.8",
+    "dotenv": "^16.4.5",
+    "stripe": "^15.7.0"
+  }
+}

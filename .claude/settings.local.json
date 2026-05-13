@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(cd \"C:\\\\Users\\\\santi\\\\Downloads\\\\stripe-api-automation\\\\stripe-api-automation\"; Get-ChildItem -Recurse -Force | Select-Object @{n='Path';e={$_.FullName -replace [regex]::Escape\\(\"C:\\\\Users\\\\santi\\\\Downloads\\\\stripe-api-automation\\\\stripe-api-automation\\\\\"\\), \"\"}}, PSIsContainer | Format-Table -AutoSize)",
+      "Bash(Remove-Item *)",
+      "PowerShell(gh auth *)",
+      "PowerShell(winget *)"
+    ]
+  }
+}
