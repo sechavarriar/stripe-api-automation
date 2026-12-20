@@ -9,12 +9,7 @@
     "outDir": "./dist",
     "rootDir": "./",
     "resolveJsonModule": true,
-    "baseUrl": ".",
-    "paths": {
-      "@helpers/*": ["helpers/*"],
-      "@schemas/*": ["schemas/*"],
-      "@fixtures/*": ["fixtures/*"]
-    }
+    "types": ["node"]
   },
   "include": ["**/*.ts"],
   "exclude": ["node_modules", "dist"]

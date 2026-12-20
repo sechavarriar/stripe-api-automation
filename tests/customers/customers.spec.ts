@@ -22,9 +22,9 @@ test.describe('Customers', () => {
       const email = testEmail('full');
       const res = await stripe.createCustomer({
         email,
-        name: 'Santiago Echavarria',
+        name: 'Test Customer',
         description: testDescription('full customer'),
-        phone: '+573245454398',
+        phone: '+15555550100',
       });
 
       expect(res.status()).toBe(200);
@@ -35,7 +35,7 @@ test.describe('Customers', () => {
       expect(parsed.success, `Schema validation failed: ${JSON.stringify(parsed.error)}`).toBe(true);
 
       expect(body.email).toBe(email);
-      expect(body.name).toBe('Santiago Echavarria');
+      expect(body.name).toBe('Test Customer');
       expect(body.livemode).toBe(false);
     });
 
@@ -80,6 +80,7 @@ test.describe('Customers', () => {
     test('should return 404 for non-existent customer', async ({ stripe }) => {
       const res = await stripe.getCustomer('cus_nonexistent_12345');
       expect(res.status()).toBe(404);
+      expect((await res.json()).error.code).toBe('resource_missing');
     });
 
   });
@@ -113,6 +114,8 @@ test.describe('Customers', () => {
       expect(res.status()).toBe(200);
       const body = await res.json();
       expect(body.name).toBe('Updated Name');
+      expect(body.description).toBe('Updated via automated test');
+      expect(body.email).toBe(created.email);
     });
 
   });
@@ -152,12 +155,17 @@ test.describe('Customers', () => {
   test.describe('GET /v1/customers - List', () => {
 
     test('should list customers and validate schema', async ({ stripe }) => {
+      const created = await (await stripe.createCustomer({ email: testEmail('list') })).json();
+      createdCustomerIds.push(created.id);
+
       const res = await stripe.listCustomers(3);
       expect(res.status()).toBe(200);
       const body = await res.json();
 
       const parsed = CustomerListSchema.safeParse(body);
       expect(parsed.success, `Schema validation failed: ${JSON.stringify(parsed.error)}`).toBe(true);
+      expect(body.data.length).toBeGreaterThanOrEqual(1);
+      expect(body.data.length).toBeLessThanOrEqual(3);
     });
 
   });

@@ -106,17 +106,4 @@ export class StripeClient {
   async listRefunds(payment_intent: string) {
     return this.request.get(`/v1/refunds?payment_intent=${payment_intent}`);
   }
-
-  // ─── PAYMENT METHODS ──────────────────────────────────────────────────────
-
-  async createPaymentMethod(type: 'card', cardNumber = '4242424242424242') {
-    const body = new URLSearchParams();
-    body.append('type', type);
-    body.append('card[number]', cardNumber);
-    body.append('card[exp_month]', '12');
-    body.append('card[exp_year]', '2030');
-    body.append('card[cvc]', '123');
-
-    return this.request.post('/v1/payment_methods', { data: body.toString() });
-  }
 }

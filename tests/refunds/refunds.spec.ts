@@ -1,16 +1,18 @@
 import { test, expect } from '../../fixtures';
-import { TestCards, TestAmounts } from '../../helpers/testData';
+import { StripeClient } from '../../helpers/StripeClient';
+import { TestCards, STANDARD_AMOUNT } from '../../helpers/testData';
 import { RefundSchema, StripeErrorSchema } from '../../schemas/stripe.schemas';
 
 /**
  * Helper: creates a succeeded PaymentIntent (required for refunds)
  */
-async function createSucceededPayment(stripe: any, amount = TestAmounts.STANDARD) {
+async function createSucceededPayment(stripe: StripeClient, amount = STANDARD_AMOUNT) {
   const piRes = await stripe.createPaymentIntent({ amount, currency: 'usd' });
   const pi = await piRes.json();
 
-  await stripe.confirmPaymentIntent(pi.id, TestCards.SUCCESS);
-  return pi.id;
+  const confirmed = await (await stripe.confirmPaymentIntent(pi.id, TestCards.SUCCESS)).json();
+  expect(confirmed.status).toBe('succeeded');
+  return pi.id as string;
 }
 
 test.describe('Refunds', () => {
@@ -28,7 +30,7 @@ test.describe('Refunds', () => {
       expect(parsed.success, `Schema validation failed: ${JSON.stringify(parsed.error)}`).toBe(true);
 
       expect(body.status).toBe('succeeded');
-      expect(body.amount).toBe(TestAmounts.STANDARD);
+      expect(body.amount).toBe(STANDARD_AMOUNT);
       expect(body.payment_intent).toBe(paymentIntentId);
     });
 
@@ -76,6 +78,7 @@ test.describe('Refunds', () => {
     test('should fail refund on non-existent payment intent', async ({ stripe }) => {
       const res = await stripe.createRefund({ payment_intent: 'pi_nonexistent_123' });
       expect(res.status()).toBe(404);
+      expect((await res.json()).error.code).toBe('resource_missing');
     });
 
     test('should fail when refund amount exceeds payment amount', async ({ stripe }) => {
@@ -83,13 +86,24 @@ test.describe('Refunds', () => {
 
       const res = await stripe.createRefund({
         payment_intent: paymentIntentId,
-        amount: 9999999,
+        amount: 1001,
       });
 
       expect(res.status()).toBe(400);
       const body = await res.json();
       const parsed = StripeErrorSchema.safeParse(body);
       expect(parsed.success).toBe(true);
+      expect(body.error.param).toBe('amount');
+    });
+
+    test('should not refund the same payment twice', async ({ stripe }) => {
+      const paymentIntentId = await createSucceededPayment(stripe);
+      const first = await stripe.createRefund({ payment_intent: paymentIntentId });
+      expect(first.status()).toBe(200);
+
+      const second = await stripe.createRefund({ payment_intent: paymentIntentId });
+      expect(second.status()).toBe(400);
+      expect((await second.json()).error.code).toBe('charge_already_refunded');
     });
 
   });
@@ -122,7 +136,8 @@ test.describe('Refunds', () => {
       expect(res.status()).toBe(200);
       const body = await res.json();
 
-      expect(body.data.length).toBeGreaterThanOrEqual(1);
+      expect(body.data).toHaveLength(1);
+      expect(body.data[0].amount).toBe(1000);
       expect(body.data[0].payment_intent).toBe(paymentIntentId);
     });
 

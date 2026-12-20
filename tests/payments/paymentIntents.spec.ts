@@ -1,5 +1,5 @@
 import { test, expect } from '../../fixtures';
-import { TestCards, TestAmounts, Currencies, testDescription } from '../../helpers/testData';
+import { TestCards, STANDARD_AMOUNT, Currencies, testDescription } from '../../helpers/testData';
 import {
   PaymentIntentSchema,
   PaymentIntentListSchema,
@@ -19,7 +19,7 @@ test.describe('Payment Intents', () => {
 
     test('should create a payment intent with valid params', async ({ stripe }) => {
       const res = await stripe.createPaymentIntent({
-        amount: TestAmounts.STANDARD,
+        amount: STANDARD_AMOUNT,
         currency: 'usd',
         description: testDescription('create payment intent'),
       });
@@ -31,7 +31,7 @@ test.describe('Payment Intents', () => {
       const parsed = PaymentIntentSchema.safeParse(body);
       expect(parsed.success, `Schema validation failed: ${JSON.stringify(parsed.error)}`).toBe(true);
 
-      expect(body.amount).toBe(TestAmounts.STANDARD);
+      expect(body.amount).toBe(STANDARD_AMOUNT);
       expect(body.currency).toBe('usd');
       expect(body.status).toBe('requires_payment_method');
       expect(body.livemode).toBe(false);
@@ -66,7 +66,7 @@ test.describe('Payment Intents', () => {
     });
 
     test('should return the same payment intent for a duplicate idempotency key', async ({ stripe }) => {
-      const key = `idem-pi-${Date.now()}`;
+      const key = `idem-${crypto.randomUUID()}`;
 
       const res1 = await stripe.createPaymentIntent({ amount: 1000, currency: 'usd', idempotencyKey: key });
       const body1 = await res1.json();
@@ -78,6 +78,17 @@ test.describe('Payment Intents', () => {
       expect(res1.status()).toBe(200);
       expect(res2.status()).toBe(200);
       expect(body2.id).toBe(body1.id);
+    });
+
+    test('should reject an idempotency key reused with a different amount', async ({ stripe }) => {
+      const key = `idem-${crypto.randomUUID()}`;
+      const first = await stripe.createPaymentIntent({ amount: 1000, currency: 'usd', idempotencyKey: key });
+      expect(first.status()).toBe(200);
+      createdPiIds.push((await first.json()).id);
+
+      const second = await stripe.createPaymentIntent({ amount: 2000, currency: 'usd', idempotencyKey: key });
+      expect(second.status()).toBe(400);
+      expect((await second.json()).error.type).toBe('idempotency_error');
     });
 
     for (const currency of Currencies) {
@@ -114,6 +125,7 @@ test.describe('Payment Intents', () => {
     test('should return 404 for non-existent payment intent', async ({ stripe }) => {
       const res = await stripe.getPaymentIntent('pi_nonexistent_id_12345');
       expect(res.status()).toBe(404);
+      expect((await res.json()).error.code).toBe('resource_missing');
     });
 
   });
@@ -140,7 +152,12 @@ test.describe('Payment Intents', () => {
       const confirmRes = await stripe.confirmPaymentIntent(pi.id, TestCards.DECLINED);
       const body = await confirmRes.json();
 
+      expect(confirmRes.status()).toBe(402);
       expect(body.error?.code).toBe('card_declined');
+
+      // The payment is not lost: the shopper can try again with another card
+      const after = await (await stripe.getPaymentIntent(pi.id)).json();
+      expect(after.status).toBe('requires_payment_method');
     });
 
     test('should fail confirmation with insufficient funds card', async ({ stripe }) => {
@@ -151,7 +168,26 @@ test.describe('Payment Intents', () => {
       const confirmRes = await stripe.confirmPaymentIntent(pi.id, TestCards.INSUFFICIENT_FUNDS);
       const body = await confirmRes.json();
 
+      expect(confirmRes.status()).toBe(402);
       expect(body.error?.decline_code).toBe('insufficient_funds');
+    });
+
+    test('should fail confirmation with an expired card', async ({ stripe }) => {
+      const pi = await (await stripe.createPaymentIntent({ amount: 2000, currency: 'usd' })).json();
+      createdPiIds.push(pi.id);
+
+      const res = await stripe.confirmPaymentIntent(pi.id, TestCards.EXPIRED);
+      expect(res.status()).toBe(402);
+      expect((await res.json()).error.code).toBe('expired_card');
+    });
+
+    test('should wait for the shopper when the card needs 3D Secure', async ({ stripe }) => {
+      const pi = await (await stripe.createPaymentIntent({ amount: 2000, currency: 'usd' })).json();
+      createdPiIds.push(pi.id);
+
+      const res = await stripe.confirmPaymentIntent(pi.id, TestCards.REQUIRES_AUTH);
+      expect(res.status()).toBe(200);
+      expect((await res.json()).status).toBe('requires_action');
     });
 
   });

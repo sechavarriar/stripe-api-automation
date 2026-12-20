@@ -1,41 +1,22 @@
 import { defineConfig } from '@playwright/test';
-import dotenv from 'dotenv';
-
-dotenv.config();
+import 'dotenv/config';
 
 export default defineConfig({
   testDir: './tests',
   timeout: 30_000,
-  retries: process.env.CI ? 2 : 0,
+  // No retries: a payment test that only passes the second time is a problem to look at
+  retries: 0,
+  forbidOnly: !!process.env.CI,
   workers: process.env.CI ? 2 : 4,
   fullyParallel: true,
-  reporter: [
-    ['list'],
-    ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['allure-playwright', { outputFolder: 'allure-results' }],
-    ['./reporters/SummaryReporter.ts'],
-  ],
+  reporter: [['list'], ['html', { open: 'never' }], ['./reporters/SummaryReporter.ts']],
   use: {
-    baseURL: process.env.STRIPE_BASE_URL ?? 'https://api.stripe.com',
-    extraHTTPHeaders: {
-      Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Stripe-Version': '2024-04-10',
-    },
-    trace: 'on-first-retry',
+    // A trace saves the request headers, and they carry the Stripe key
+    trace: 'off',
   },
   projects: [
-    {
-      name: 'payments',
-      testMatch: 'tests/payments/**/*.spec.ts',
-    },
-    {
-      name: 'customers',
-      testMatch: 'tests/customers/**/*.spec.ts',
-    },
-    {
-      name: 'refunds',
-      testMatch: 'tests/refunds/**/*.spec.ts',
-    },
+    { name: 'payments', testDir: './tests/payments' },
+    { name: 'customers', testDir: './tests/customers' },
+    { name: 'refunds', testDir: './tests/refunds' },
   ],
 });
