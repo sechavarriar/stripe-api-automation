@@ -85,22 +85,3 @@ export const RefundSchema = z.object({
 });
 
 export type Refund = z.infer<typeof RefundSchema>;
-
-// ─── PAYMENT METHOD ───────────────────────────────────────────────────────────
-
-export const PaymentMethodSchema = z.object({
-  id: z.string().startsWith('pm_'),
-  object: z.literal('payment_method'),
-  type: z.literal('card'),
-  card: z.object({
-    brand: z.string(),
-    last4: z.string().length(4),
-    exp_month: z.number(),
-    exp_year: z.number(),
-    funding: z.string(),
-  }),
-  created: z.number(),
-  livemode: z.literal(false),
-});
-
-export type PaymentMethod = z.infer<typeof PaymentMethodSchema>;

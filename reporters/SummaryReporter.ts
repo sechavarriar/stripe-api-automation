@@ -2,6 +2,11 @@ import { Reporter, TestCase, TestResult, FullResult } from '@playwright/test/rep
 import fs from 'fs';
 import path from 'path';
 
+// This summary is public in the CI, so a key never gets into it
+function hideKeys(text: string): string {
+  return text.replace(/\b(sk|rk)_(test|live)_\w+/g, '$1_$2_***');
+}
+
 /**
  * SummaryReporter: generates a clean test-results/summary.md after each run.
  * Shows pass/fail counts, duration, and lists all failed tests with their errors.
@@ -19,7 +24,7 @@ export default class SummaryReporter implements Reporter {
       this.failed++;
       this.failures.push({
         title: test.titlePath().join(' › '),
-        error: result.error?.message?.split('\n')[0] ?? 'Unknown error',
+        error: hideKeys(result.error?.message?.split('\n')[0] ?? 'Unknown error'),
       });
     } else if (result.status === 'skipped') this.skipped++;
   }
@@ -27,7 +32,7 @@ export default class SummaryReporter implements Reporter {
   onEnd(result: FullResult) {
     const duration = ((Date.now() - this.startTime) / 1000).toFixed(1);
     const total = this.passed + this.failed + this.skipped;
-    const status = this.failed === 0 ? '✅ PASSED' : '❌ FAILED';
+    const status = result.status === 'passed' && total > 0 ? '✅ PASSED' : '❌ FAILED';
 
     const lines = [
       `# Test Run Summary`,
