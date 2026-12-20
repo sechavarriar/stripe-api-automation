@@ -29,7 +29,7 @@ Each response is also checked against a schema with Zod, so a field that changes
 
 ## What this project shows
 
-- **Tests that find real problems.** Error cases check the exact Stripe error code, not only the status, and successful ones check the data that came back.
+- **Tests strict enough to catch a real problem.** Error cases check the exact Stripe error code, not only the status, and successful ones check the data that came back.
 - **Safe with real keys.** The tests refuse to run with a live key, the CI publishes only a summary without keys, and the tests delete the customers they create and cancel the payments they leave open.
 - **Runs every day.** The CI runs the suite daily, so a change in the API shows up before it reaches a release.
 
